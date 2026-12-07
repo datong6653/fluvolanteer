@@ -78,7 +78,6 @@
           <input id="quick-note" type="text" placeholder="如：2-5、8-11" class="w-full text-lg font-bold px-4 py-3 rounded-2xl bg-cream-50 border-2 border-cream-300" />
         </div>
       </div>
-      <div id="recent-chips" class="mt-3 flex flex-wrap gap-2 items-center text-sm font-bold text-cocoa-600"></div>
     </section>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -100,7 +99,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
-    const STORAGE_KEY = 'flu_vaccine_volunteer_schedule_v1_shared';
+    const STORAGE_KEY = 'flu_vaccine_volunteer_schedule_v2_clean';
     const DB_PATH = 'fluSchedule';
     const firebaseConfig = {
       apiKey: "AIzaSyB6tp9r5ASzu6DX8sqvr7LWokWDG1q-erA",
@@ -112,43 +111,58 @@
       appId: "1:246966268277:web:e8f492fbbd7f1e3209e33c"
     };
 
-    const SEED = [
-      { id: 'am-1207', period: 'AM', dateCode: '12/07', weekday: '一', raw: [] },
-      { id: 'am-1208', period: 'AM', dateCode: '12/08', weekday: '二', raw: [] },
-      { id: 'am-1209', period: 'AM', dateCode: '12/09', weekday: '三', raw: ['林早美'] },
-      { id: 'am-1210', period: 'AM', dateCode: '12/10', weekday: '四', raw: ['林早美'] },
-      { id: 'am-1211', period: 'AM', dateCode: '12/11', weekday: '五', raw: ['Lu', '林早美'] },
-      { id: 'am-1214', period: 'AM', dateCode: '12/14', weekday: '一', raw: ['林晨蓮 (8-11)'] },
-      { id: 'am-1215', period: 'AM', dateCode: '12/15', weekday: '二', raw: [] },
-      { id: 'am-1216', period: 'AM', dateCode: '12/16', weekday: '三', raw: ['Lu', '林早美'] },
-      { id: 'am-1217', period: 'AM', dateCode: '12/17', weekday: '四', raw: ['林早美'] },
-      { id: 'am-1218', period: 'AM', dateCode: '12/18', weekday: '五', raw: ['Lu', '林早美'] },
-      { id: 'pm-1207', period: 'PM', dateCode: '12/07', weekday: '一', raw: [] },
-      { id: 'pm-1208', period: 'PM', dateCode: '12/08', weekday: '二', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1209', period: 'PM', dateCode: '12/09', weekday: '三', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1210', period: 'PM', dateCode: '12/10', weekday: '四', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1211', period: 'PM', dateCode: '12/11', weekday: '五', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1214', period: 'PM', dateCode: '12/14', weekday: '一', raw: [] },
-      { id: 'pm-1215', period: 'PM', dateCode: '12/15', weekday: '二', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1216', period: 'PM', dateCode: '12/16', weekday: '三', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1217', period: 'PM', dateCode: '12/17', weekday: '四', raw: [] },
-      { id: 'pm-1218', period: 'PM', dateCode: '12/18', weekday: '五', raw: ['留玉女(2-5)'] },
+    const EMPTY_SEED = [
+      { id: 'am-1207', period: 'AM', dateCode: '12/07', weekday: '一', entries: [] },
+      { id: 'am-1208', period: 'AM', dateCode: '12/08', weekday: '二', entries: [] },
+      { id: 'am-1209', period: 'AM', dateCode: '12/09', weekday: '三', entries: [] },
+      { id: 'am-1210', period: 'AM', dateCode: '12/10', weekday: '四', entries: [] },
+      { id: 'am-1211', period: 'AM', dateCode: '12/11', weekday: '五', entries: [] },
+      { id: 'am-1214', period: 'AM', dateCode: '12/14', weekday: '一', entries: [] },
+      { id: 'am-1215', period: 'AM', dateCode: '12/15', weekday: '二', entries: [] },
+      { id: 'am-1216', period: 'AM', dateCode: '12/16', weekday: '三', entries: [] },
+      { id: 'am-1217', period: 'AM', dateCode: '12/17', weekday: '四', entries: [] },
+      { id: 'am-1218', period: 'AM', dateCode: '12/18', weekday: '五', entries: [] },
+      { id: 'pm-1207', period: 'PM', dateCode: '12/07', weekday: '一', entries: [] },
+      { id: 'pm-1208', period: 'PM', dateCode: '12/08', weekday: '二', entries: [] },
+      { id: 'pm-1209', period: 'PM', dateCode: '12/09', weekday: '三', entries: [] },
+      { id: 'pm-1210', period: 'PM', dateCode: '12/10', weekday: '四', entries: [] },
+      { id: 'pm-1211', period: 'PM', dateCode: '12/11', weekday: '五', entries: [] },
+      { id: 'pm-1214', period: 'PM', dateCode: '12/14', weekday: '一', entries: [] },
+      { id: 'pm-1215', period: 'PM', dateCode: '12/15', weekday: '二', entries: [] },
+      { id: 'pm-1216', period: 'PM', dateCode: '12/16', weekday: '三', entries: [] },
+      { id: 'pm-1217', period: 'PM', dateCode: '12/17', weekday: '四', entries: [] },
+      { id: 'pm-1218', period: 'PM', dateCode: '12/18', weekday: '五', entries: [] },
     ];
 
     function parseEntry(r) {
+      if (r && typeof r === 'object') {
+        const raw = String(r.raw || r.name || '').trim();
+        return {
+          id: r.id || ('id-' + Math.random().toString(36).slice(2, 9)),
+          raw,
+          name: String(r.name || raw).trim(),
+          note: String(r.note || '').trim()
+        };
+      }
       const t = String(r || '').trim();
       const m = t.match(/^([^\s(（]+)\s*(.*)$/);
       return { id: 'id-' + Math.random().toString(36).slice(2, 9), raw: t, name: m ? m[1] : t, note: m ? (m[2] || '').trim() : '' };
     }
 
     function normalizeSlots(list) {
-      return list.map(s => ({
-        ...s,
-        entries: Array.isArray(s.entries) ? s.entries : (Array.isArray(s.raw) ? s.raw.map(parseEntry) : [])
-      }));
+      return list.map(s => {
+        const rawList = Array.isArray(s.entries) ? s.entries : (s.entries && typeof s.entries === 'object' ? Object.values(s.entries) : []);
+        return {
+          id: s.id,
+          period: s.period,
+          dateCode: s.dateCode,
+          weekday: s.weekday,
+          entries: rawList.map(parseEntry).filter(e => e.raw)
+        };
+      });
     }
 
-    let data = normalizeSlots(SEED);
+    let data = normalizeSlots(EMPTY_SEED);
     let dbRef = null;
 
     firebase.initializeApp(firebaseConfig);
@@ -195,11 +209,10 @@
           setBadge('雲端即時同步中');
           render();
         } else {
-          // 僅在雲端完全沒有資料時寫入一次初始 SEED
-          const initial = normalizeSlots(SEED);
+          const initial = normalizeSlots(EMPTY_SEED);
           data = initial;
           dbRef.set(initial);
-          setBadge('已初始化雲端排班表');
+          setBadge('已建立空白排班表');
           render();
         }
       }, () => {
