@@ -43,15 +43,44 @@
 <body class="min-h-screen pb-16">
   <div id="toast-box" class="fixed top-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none no-print"></div>
 
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+  <!-- 承辦人密碼鎖定畫面 -->
+  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-cream-50/95 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-7 storybook-card space-y-5 text-center">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-amber-800 text-2xl">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <div class="space-y-1.5">
+        <h2 class="text-2xl font-black text-cocoa-800">承辦人管理後台驗證</h2>
+        <p class="text-sm font-bold text-cocoa-600">為避免報名名單遭誤刪或異動，請輸入承辦人密碼解鎖</p>
+      </div>
+      <form onsubmit="unlockAdmin(event)" class="space-y-4 text-left">
+        <div>
+          <label class="block text-sm font-black mb-1.5 text-cocoa-700">管理密碼</label>
+          <input id="admin-pwd-input" type="password" autocomplete="current-password" placeholder="請輸入管理密碼" class="w-full text-lg font-bold px-4 py-3 rounded-2xl bg-cream-50 border-2 border-cream-300 focus:outline-none focus:border-cocoa-700" />
+          <p id="lock-err" class="text-sm font-extrabold text-sakura-500 mt-1.5 hidden">密碼錯誤，請重新輸入</p>
+        </div>
+        <button type="submit" class="w-full storybook-btn bg-mint-400 text-white font-black text-lg py-3 rounded-2xl cursor-pointer">
+          <i class="fa-solid fa-unlock-keyhole mr-2"></i>解鎖進入管理系統
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 主管理介面（解鎖後顯示） -->
+  <div id="admin-app" class="hidden max-w-6xl mx-auto px-4 sm:px-6 pt-6">
     <div class="bg-cream-100 border-2 border-cream-300 rounded-2xl px-5 py-3 mb-6 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <span class="bg-amber-100 text-amber-800 font-black px-3.5 py-1 rounded-full text-sm border border-amber-300">
           <i class="fa-solid fa-user-shield mr-1"></i>承辦人管理模式
         </span>
-        <span class="text-sm font-bold text-cocoa-700">Firebase 雲端即時連動（離線時自動降級本機快取）</span>
+        <span class="text-sm font-bold text-cocoa-700">Firebase 雲端即時連動</span>
       </div>
-      <span id="sync-badge" class="text-xs sm:text-sm font-extrabold text-mint-700 bg-mint-50 border border-mint-200 px-3 py-1 rounded-full">雲端連線中...</span>
+      <div class="flex items-center gap-2">
+        <span id="sync-badge" class="text-xs sm:text-sm font-extrabold text-mint-700 bg-mint-50 border border-mint-200 px-3 py-1 rounded-full">雲端連線中...</span>
+        <button type="button" onclick="lockAdmin()" class="text-xs sm:text-sm font-extrabold text-cocoa-700 bg-white border border-cream-300 hover:bg-sakura-50 px-3 py-1 rounded-full cursor-pointer no-print">
+          <i class="fa-solid fa-lock mr-1"></i>重新上鎖
+        </button>
+      </div>
     </div>
 
     <header class="bg-white rounded-3xl p-6 sm:p-8 storybook-card mb-8">
@@ -78,6 +107,9 @@
             <button type="button" onclick="exportCSV()" class="storybook-btn bg-sky-100 text-sky-800 font-bold px-4 py-2 rounded-2xl cursor-pointer">下載 CSV</button>
             <button type="button" onclick="window.print()" class="storybook-btn bg-cream-100 text-cocoa-800 font-bold px-4 py-2 rounded-2xl cursor-pointer">列印班表</button>
           </div>
+          <button type="button" onclick="askClearAll()" class="storybook-btn bg-sakura-100 text-sakura-600 font-extrabold text-sm px-4 py-2 rounded-2xl cursor-pointer">
+            <i class="fa-solid fa-trash-can mr-1.5"></i>清空全部報名資料
+          </button>
         </div>
       </div>
     </header>
@@ -100,7 +132,6 @@
           <input id="quick-note" type="text" placeholder="如：2-5、8-11" class="w-full text-lg font-bold px-4 py-3 rounded-2xl bg-cream-50 border-2 border-cream-300" />
         </div>
       </div>
-      <div id="recent-chips" class="mt-3 flex flex-wrap gap-2 items-center text-sm font-bold text-cocoa-600"></div>
     </section>
 
     <section class="bg-white rounded-3xl p-5 border-2 border-cream-300 mb-8 no-print space-y-3">
@@ -139,6 +170,7 @@
     </section>
   </div>
 
+  <!-- 單筆取消確認視窗 -->
   <div id="del-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 no-print">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 storybook-card space-y-4">
       <h3 class="text-xl font-black text-cocoa-800">確認取消此筆登記？</h3>
@@ -150,11 +182,26 @@
     </div>
   </div>
 
+  <!-- 清空全部確認視窗 -->
+  <div id="clear-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 storybook-card space-y-4">
+      <h3 class="text-xl font-black text-sakura-500">確定清空全部 20 個時段名單？</h3>
+      <p class="font-bold text-cocoa-700 bg-sakura-50 p-3.5 rounded-2xl border border-sakura-200">此動作會將雲端所有已登記志工名單歸零，且無法復原。</p>
+      <div class="flex justify-end gap-3">
+        <button type="button" onclick="closeClearAll()" class="px-4 py-2 rounded-2xl bg-cream-100 font-bold cursor-pointer">取消</button>
+        <button type="button" onclick="doClearAll()" class="storybook-btn px-5 py-2 rounded-2xl bg-sakura-500 text-white font-black cursor-pointer">確認全部清空</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
-    const ROLE = 'admin';
-    const STORAGE_KEY = 'flu_vaccine_volunteer_schedule_v1_shared';
+    // ★ 可在此修改承辦人登入密碼
+    const ADMIN_PASS = 'datong6653';
+    const AUTH_SESSION_KEY = 'flu_admin_unlocked_v1';
+
+    const STORAGE_KEY = 'flu_vaccine_volunteer_schedule_v2_clean';
     const DB_PATH = 'fluSchedule';
     const firebaseConfig = {
       apiKey: "AIzaSyB6tp9r5ASzu6DX8sqvr7LWokWDG1q-erA",
@@ -170,50 +217,99 @@
 複製本則訊息，在可支援的時段
 後面填上大名即可，謝謝！`;
 
-    const SEED = [
-      { id: 'am-1207', period: 'AM', dateCode: '12/07', weekday: '一', raw: [] },
-      { id: 'am-1208', period: 'AM', dateCode: '12/08', weekday: '二', raw: [] },
-      { id: 'am-1209', period: 'AM', dateCode: '12/09', weekday: '三', raw: ['林早美'] },
-      { id: 'am-1210', period: 'AM', dateCode: '12/10', weekday: '四', raw: ['林早美'] },
-      { id: 'am-1211', period: 'AM', dateCode: '12/11', weekday: '五', raw: ['Lu', '林早美'] },
-      { id: 'am-1214', period: 'AM', dateCode: '12/14', weekday: '一', raw: ['林晨蓮 (8-11)'] },
-      { id: 'am-1215', period: 'AM', dateCode: '12/15', weekday: '二', raw: [] },
-      { id: 'am-1216', period: 'AM', dateCode: '12/16', weekday: '三', raw: ['Lu', '林早美'] },
-      { id: 'am-1217', period: 'AM', dateCode: '12/17', weekday: '四', raw: ['林早美'] },
-      { id: 'am-1218', period: 'AM', dateCode: '12/18', weekday: '五', raw: ['Lu', '林早美'] },
-      { id: 'pm-1207', period: 'PM', dateCode: '12/07', weekday: '一', raw: [] },
-      { id: 'pm-1208', period: 'PM', dateCode: '12/08', weekday: '二', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1209', period: 'PM', dateCode: '12/09', weekday: '三', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1210', period: 'PM', dateCode: '12/10', weekday: '四', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1211', period: 'PM', dateCode: '12/11', weekday: '五', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1214', period: 'PM', dateCode: '12/14', weekday: '一', raw: [] },
-      { id: 'pm-1215', period: 'PM', dateCode: '12/15', weekday: '二', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1216', period: 'PM', dateCode: '12/16', weekday: '三', raw: ['留玉女(2-5)'] },
-      { id: 'pm-1217', period: 'PM', dateCode: '12/17', weekday: '四', raw: [] },
-      { id: 'pm-1218', period: 'PM', dateCode: '12/18', weekday: '五', raw: ['留玉女(2-5)'] },
+    const EMPTY_SEED = [
+      { id: 'am-1207', period: 'AM', dateCode: '12/07', weekday: '一', entries: [] },
+      { id: 'am-1208', period: 'AM', dateCode: '12/08', weekday: '二', entries: [] },
+      { id: 'am-1209', period: 'AM', dateCode: '12/09', weekday: '三', entries: [] },
+      { id: 'am-1210', period: 'AM', dateCode: '12/10', weekday: '四', entries: [] },
+      { id: 'am-1211', period: 'AM', dateCode: '12/11', weekday: '五', entries: [] },
+      { id: 'am-1214', period: 'AM', dateCode: '12/14', weekday: '一', entries: [] },
+      { id: 'am-1215', period: 'AM', dateCode: '12/15', weekday: '二', entries: [] },
+      { id: 'am-1216', period: 'AM', dateCode: '12/16', weekday: '三', entries: [] },
+      { id: 'am-1217', period: 'AM', dateCode: '12/17', weekday: '四', entries: [] },
+      { id: 'am-1218', period: 'AM', dateCode: '12/18', weekday: '五', entries: [] },
+      { id: 'pm-1207', period: 'PM', dateCode: '12/07', weekday: '一', entries: [] },
+      { id: 'pm-1208', period: 'PM', dateCode: '12/08', weekday: '二', entries: [] },
+      { id: 'pm-1209', period: 'PM', dateCode: '12/09', weekday: '三', entries: [] },
+      { id: 'pm-1210', period: 'PM', dateCode: '12/10', weekday: '四', entries: [] },
+      { id: 'pm-1211', period: 'PM', dateCode: '12/11', weekday: '五', entries: [] },
+      { id: 'pm-1214', period: 'PM', dateCode: '12/14', weekday: '一', entries: [] },
+      { id: 'pm-1215', period: 'PM', dateCode: '12/15', weekday: '二', entries: [] },
+      { id: 'pm-1216', period: 'PM', dateCode: '12/16', weekday: '三', entries: [] },
+      { id: 'pm-1217', period: 'PM', dateCode: '12/17', weekday: '四', entries: [] },
+      { id: 'pm-1218', period: 'PM', dateCode: '12/18', weekday: '五', entries: [] },
     ];
 
     function parseEntry(r) {
+      if (r && typeof r === 'object') {
+        const raw = String(r.raw || r.name || '').trim();
+        return {
+          id: r.id || ('id-' + Math.random().toString(36).slice(2, 9)),
+          raw,
+          name: String(r.name || raw).trim(),
+          note: String(r.note || '').trim()
+        };
+      }
       const t = String(r || '').trim();
       const m = t.match(/^([^\s(（]+)\s*(.*)$/);
       return { id: 'id-' + Math.random().toString(36).slice(2, 9), raw: t, name: m ? m[1] : t, note: m ? (m[2] || '').trim() : '' };
     }
 
     function normalizeSlots(list) {
-      return list.map(s => ({
-        ...s,
-        entries: Array.isArray(s.entries) ? s.entries : (Array.isArray(s.raw) ? s.raw.map(parseEntry) : [])
-      }));
+      return list.map(s => {
+        const rawList = Array.isArray(s.entries) ? s.entries : (s.entries && typeof s.entries === 'object' ? Object.values(s.entries) : []);
+        return {
+          id: s.id,
+          period: s.period,
+          dateCode: s.dateCode,
+          weekday: s.weekday,
+          entries: rawList.map(parseEntry).filter(e => e.raw)
+        };
+      });
     }
 
-    let data = normalizeSlots(SEED);
+    let data = normalizeSlots(EMPTY_SEED);
     let filterMode = 'all';
     let selVol = '';
     let delTarget = null;
     let dbRef = null;
+    let cloudStarted = false;
 
     firebase.initializeApp(firebaseConfig);
     dbRef = firebase.database().ref(DB_PATH);
+
+    function startAppAfterUnlock() {
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('admin-app').classList.remove('hidden');
+      render();
+      if (!cloudStarted) {
+        cloudStarted = true;
+        initCloudSync();
+      }
+    }
+
+    function unlockAdmin(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-pwd-input');
+      const err = document.getElementById('lock-err');
+      if ((input.value || '').trim() === ADMIN_PASS) {
+        err.classList.add('hidden');
+        input.value = '';
+        try { sessionStorage.setItem(AUTH_SESSION_KEY, '1'); } catch (_) {}
+        startAppAfterUnlock();
+        toast('已解鎖承辦人管理後台');
+      } else {
+        err.classList.remove('hidden');
+        input.focus();
+      }
+    }
+
+    function lockAdmin() {
+      try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
+      document.getElementById('admin-app').classList.add('hidden');
+      document.getElementById('lock-screen').classList.remove('hidden');
+      document.getElementById('admin-pwd-input').focus();
+    }
 
     function toast(msg) {
       const box = document.getElementById('toast-box');
@@ -256,10 +352,10 @@
           setBadge('雲端即時同步中');
           render();
         } else {
-          const initial = normalizeSlots(SEED);
+          const initial = normalizeSlots(EMPTY_SEED);
           data = initial;
           dbRef.set(initial);
-          setBadge('已初始化雲端排班表');
+          setBadge('已建立空白排班表');
           render();
         }
       }, () => {
@@ -293,12 +389,18 @@
       saveData(`已為 ${slot.dateCode}(${slot.weekday}) 加入「${raw}」`);
     }
 
-    function askDel(slotId, entryId) {
+    function askDel(slotId, entryId, idx) {
       const slot = data.find(s => s.id === slotId);
       const entries = Array.isArray(slot?.entries) ? slot.entries : [];
-      const entry = entries.find(e => e.id === entryId);
+      const entry = entries.find(e => e.id === entryId) || entries[idx];
       if (!slot || !entry) return;
-      delTarget = { slotId, entryId, raw: entry.raw, slotLabel: `${slot.dateCode}(${slot.weekday})` };
+      delTarget = {
+        slotId,
+        entryId: entry.id || '',
+        idx,
+        raw: entry.raw,
+        slotLabel: `${slot.dateCode}(${slot.weekday})`
+      };
       document.getElementById('del-desc').textContent = `確定取消 ${delTarget.slotLabel} 的「${delTarget.raw}」嗎？`;
       const m = document.getElementById('del-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -314,11 +416,34 @@
       if (!delTarget) return;
       const slot = data.find(s => s.id === delTarget.slotId);
       if (slot && Array.isArray(slot.entries)) {
-        slot.entries = slot.entries.filter(e => e.id !== delTarget.entryId);
+        const beforeLen = slot.entries.length;
+        if (delTarget.entryId) {
+          slot.entries = slot.entries.filter(e => e.id !== delTarget.entryId);
+        }
+        if (slot.entries.length === beforeLen && typeof delTarget.idx === 'number') {
+          slot.entries.splice(delTarget.idx, 1);
+        }
       }
       const info = delTarget;
       closeDel();
       saveData(`已移除 ${info.slotLabel} 的「${info.raw}」`);
+    }
+
+    function askClearAll() {
+      const m = document.getElementById('clear-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeClearAll() {
+      const m = document.getElementById('clear-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function doClearAll() {
+      data = normalizeSlots(EMPTY_SEED);
+      selVol = '';
+      closeClearAll();
+      saveData('已清空全部 20 個時段的報名資料');
     }
 
     function buildLineText() {
@@ -388,11 +513,12 @@
       ).join('');
 
       const sumEl = document.getElementById('vol-summary');
-      if (selVol) {
+      if (selVol && map.has(selVol)) {
         const c = map.get(selVol) || 0;
         sumEl.textContent = `${selVol} 共 ${c} 場・累計 ${c*3} 小時`;
         sumEl.classList.remove('hidden');
       } else {
+        selVol = '';
         sumEl.classList.add('hidden');
       }
 
@@ -414,10 +540,10 @@
               <button type="button" onclick="joinSlot('${s.id}')" class="storybook-btn bg-mint-400 text-white font-black text-sm px-3.5 py-1.5 rounded-xl cursor-pointer">+ 加入此時段</button>
             </div>
             <div class="flex flex-wrap gap-2">
-              ${entries.length === 0 ? '<span class="text-sm font-bold text-sakura-500">尚無人登記・歡迎加入</span>' : entries.map(e => `
+              ${entries.length === 0 ? '<span class="text-sm font-bold text-sakura-500">尚無人登記・歡迎加入</span>' : entries.map((e, idx) => `
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-extrabold bg-cream-100 border border-cream-300">
                   ${e.raw}
-                  <button type="button" onclick="askDel('${s.id}', '${e.id}')" class="text-cocoa-600 hover:text-sakura-500 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                  <button type="button" onclick="askDel('${s.id}', '${e.id || ''}', ${idx})" class="text-cocoa-600 hover:text-sakura-500 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
                 </span>
               `).join('')}
             </div>
@@ -429,8 +555,12 @@
       document.getElementById('pm-list').innerHTML = draw('PM');
     }
 
-    render();
-    initCloudSync();
+    // 檢查同一分頁是否已解鎖
+    try {
+      if (sessionStorage.getItem(AUTH_SESSION_KEY) === '1') {
+        startAppAfterUnlock();
+      }
+    } catch (_) {}
   </script>
 </body>
 </html>
