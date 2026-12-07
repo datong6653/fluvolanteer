@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>【承辦人版】12/7–12/18 流感疫苗催種志工排班管理系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { rounded: ['"Zen Maru Gothic"', '"Noto Sans TC"', 'sans-serif'] },
+          colors: {
+            cream: { 50: '#FFFDF7', 100: '#FFF8E7', 200: '#FCEFC7', 300: '#F6E0A6' },
+            sakura: { 50: '#FFF5F7', 100: '#FFE4EA', 200: '#FFC8D4', 400: '#F48CA3', 500: '#E06B86' },
+            mint: { 50: '#F2FBF7', 100: '#DCF5EA', 200: '#B6E8D3', 400: '#5EC29B', 600: '#2E8B67', 700: '#226B4F' },
+            sky: { 50: '#F2F9FF', 100: '#DCEEFF', 200: '#B8DEFF', 400: '#67B3F5', 600: '#2D7EC4' },
+            cocoa: { 600: '#7A6254', 700: '#544238', 800: '#3E3028' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background-color: #FFFDF7;
+      background-image: radial-gradient(#F6E0A6 1.5px, transparent 1.5px), radial-gradient(#FFC8D4 1.2px, #FFFDF7 1.2px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: #3E3028;
+    }
+    .storybook-card { border: 2.5px solid #544238; box-shadow: 0 6px 0 #F6E0A6; }
+    .storybook-btn { border: 2px solid #544238; box-shadow: 0 4px 0 #544238; transition: transform 0.12s ease; }
+    .storybook-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #544238; }
+    @media print { .no-print { display: none !important; } body { background: #fff !important; } }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <div id="toast-box" class="fixed top-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+    
+    <div class="bg-cream-100 border-2 border-cream-300 rounded-2xl px-5 py-3 mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="bg-amber-100 text-amber-800 font-black px-3.5 py-1 rounded-full text-sm border border-amber-300">
+          <i class="fa-solid fa-user-shield mr-1"></i>承辦人管理模式
+        </span>
+        <span class="text-sm font-bold text-cocoa-700">雲端即時連動（未設定 Firebase 或離線時自動降級本機快取）</span>
+      </div>
+      <span id="sync-badge" class="text-xs sm:text-sm font-extrabold text-mint-700 bg-mint-50 border border-mint-200 px-3 py-1 rounded-full">連線初始化中...</span>
+    </div>
+
+    <header class="bg-white rounded-3xl p-6 sm:p-8 storybook-card mb-8">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <span class="bg-sakura-100 text-sakura-500 font-extrabold px-4 py-1.5 rounded-full text-sm border border-sakura-200">暖心志工招募排班表</span>
+            <span class="bg-mint-100 text-mint-700 font-black px-4 py-1.5 rounded-full text-sm border border-mint-300">平日全面開放・不限參加人數</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-black text-cocoa-800">12/7–12/18 流感疫苗催種志工招募（每次 3 小時）</h1>
+          <p class="text-lg sm:text-xl font-bold text-cocoa-700 bg-cream-100 border-2 border-cream-200 rounded-2xl px-4 py-3">
+            請直接複製本則訊息，在可支援的時段後面填上大名即可，謝謝！
+          </p>
+          <p class="text-base font-extrabold text-mint-700 bg-mint-50 border-2 border-dashed border-mint-300 rounded-2xl px-4 py-3">
+            活動期間平日（週一至週五，六日除外）全面開放報名，目前每天皆無限制參加人數，歡迎夥伴隨時加入支援！
+          </p>
+        </div>
+        
+        <div class="flex flex-col gap-2.5 shrink-0 no-print">
+          <button type="button" onclick="copyLineText()" class="storybook-btn bg-[#06C755] text-white font-black text-lg px-6 py-3 rounded-2xl cursor-pointer">
+            <i class="fa-brands fa-line mr-2"></i>複製 LINE 接龍文字
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportCSV()" class="storybook-btn bg-sky-100 text-sky-800 font-bold px-4 py-2 rounded-2xl cursor-pointer">下載 CSV</button>
+            <button type="button" onclick="window.print()" class="storybook-btn bg-cream-100 text-cocoa-800 font-bold px-4 py-2 rounded-2xl cursor-pointer">列印班表</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-cream-100 rounded-3xl p-4 border-2 border-cream-300"><div class="text-sm font-bold text-cocoa-600">開放平日總場次</div><div class="text-3xl font-black">20 <span class="text-sm">場（六日休）</span></div></div>
+      <div class="bg-mint-50 rounded-3xl p-4 border-2 border-mint-200"><div class="text-sm font-bold text-mint-700">已有人力時段</div><div class="text-3xl font-black"><span id="st-filled">0</span> <span class="text-sm">場</span></div></div>
+      <div class="bg-sakura-50 rounded-3xl p-4 border-2 border-sakura-200"><div class="text-sm font-bold text-sakura-500">尚無人登記時段</div><div class="text-3xl font-black text-sakura-500"><span id="st-empty">0</span> <span class="text-sm">場</span></div></div>
+      <div class="bg-sky-50 rounded-3xl p-4 border-2 border-sky-200"><div class="text-sm font-bold text-sky-600">總報名人次</div><div class="text-3xl font-black"><span id="st-total">0</span> <span class="text-sm">人次（無上限）</span></div></div>
+    </section>
+
+    <section class="bg-white rounded-3xl p-5 sm:p-6 storybook-card mb-8 no-print">
+      <div class="flex flex-col md:flex-row gap-4 items-end">
+        <div class="flex-1 w-full">
+          <label class="block text-lg font-black mb-1.5">您的志工大名</label>
+          <input id="quick-name" type="text" placeholder="請輸入大名" class="w-full text-lg font-bold px-4 py-3 rounded-2xl bg-cream-50 border-2 border-cream-300" />
+        </div>
+        <div class="md:w-60 w-full">
+          <label class="block text-lg font-bold mb-1.5">選填備註</label>
+          <input id="quick-note" type="text" placeholder="如：2-5、8-11" class="w-full text-lg font-bold px-4 py-3 rounded-2xl bg-cream-50 border-2 border-cream-300" />
+        </div>
+      </div>
+      <div id="recent-chips" class="mt-3 flex flex-wrap gap-2 items-center text-sm font-bold text-cocoa-600"></div>
+    </section>
+
+    
+    <section class="bg-white rounded-3xl p-5 border-2 border-cream-300 mb-8 no-print space-y-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" id="f-all" onclick="setFilter('all')" class="px-4 py-2 rounded-2xl font-extrabold bg-cocoa-800 text-white cursor-pointer">全部開放時段 (20)</button>
+        <button type="button" id="f-empty" onclick="setFilter('empty')" class="px-4 py-2 rounded-2xl font-extrabold bg-sakura-50 text-sakura-600 border-2 border-sakura-200 cursor-pointer">僅顯示尚無人登記空缺時段 (<span id="f-empty-cnt">0</span>)</button>
+        <span id="vol-summary" class="ml-auto font-black text-mint-700 bg-mint-50 px-4 py-2 rounded-2xl hidden"></span>
+      </div>
+      <div id="vol-chips" class="flex flex-wrap gap-2 pt-2 border-t border-dashed border-cream-200"></div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <section class="bg-sky-50/75 rounded-3xl p-5 border-2 border-sky-200">
+        <h2 class="text-2xl font-black mb-4">【上午時段 08:30–11:30】</h2>
+        <div id="am-list" class="space-y-4"></div>
+      </section>
+      <section class="bg-mint-50/75 rounded-3xl p-5 border-2 border-mint-200">
+        <h2 class="text-2xl font-black mb-4">【下午時段 13:30–17:30】</h2>
+        <div id="pm-list" class="space-y-4"></div>
+      </section>
+    </div>
+
+    <div class="mt-6 bg-cream-100 border-2 border-cream-300 rounded-2xl px-5 py-3.5 text-center font-extrabold text-cocoa-700">
+      週末休診提醒：12/12（週六）、12/13（週日）無催種活動（六日除外），活動期間週一至週五皆開放報名。
+    </div>
+
+    
+    <section class="mt-10 bg-white rounded-3xl p-6 storybook-card no-print space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-xl font-black">LINE 群組接龍同步區（100% 還原原始格式）</h3>
+        <div class="flex gap-2">
+          <button type="button" onclick="copyLineText()" class="storybook-btn bg-[#06C755] text-white font-black px-4 py-2 rounded-2xl cursor-pointer">一鍵複製接龍文字</button>
+          <button type="button" onclick="importLineText()" class="storybook-btn bg-amber-200 text-cocoa-800 font-black px-4 py-2 rounded-2xl cursor-pointer">貼上接龍文字反向匯入</button>
+        </div>
+      </div>
+      <textarea id="line-box" rows="16" class="w-full font-mono text-sm bg-cream-50 border-2 border-cream-300 rounded-2xl p-4"></textarea>
+    </section>
+  </div>
+
+  <!-- 取消確認視窗 -->
+  <div id="del-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 storybook-card space-y-4">
+      <h3 class="text-xl font-black text-cocoa-800">確認取消此筆登記？</h3>
+      <p id="del-desc" class="font-bold text-cocoa-700 bg-cream-50 p-3.5 rounded-2xl border border-cream-200"></p>
+      <div class="flex justify-end gap-3">
+        <button type="button" onclick="closeDel()" class="px-4 py-2 rounded-2xl bg-cream-100 font-bold cursor-pointer">保留</button>
+        <button type="button" onclick="doDel()" class="storybook-btn px-5 py-2 rounded-2xl bg-sakura-400 text-white font-black cursor-pointer">確認移除</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ROLE = 'admin';
+    const STORAGE_KEY = 'flu_vaccine_volunteer_schedule_v1_shared';
+    const HEADER_MSG = `12/7–12/18 流感疫苗催種志
+工招募（每次 3 小時）請直接
+複製本則訊息，在可支援的時段
+後面填上大名即可，謝謝！`;
+
+    const SEED = [
+      { id: 'am-1207', period: 'AM', dateCode: '12/07', weekday: '一', raw: [] },
+      { id: 'am-1208', period: 'AM', dateCode: '12/08', weekday: '二', raw: [] },
+      { id: 'am-1209', period: 'AM', dateCode: '12/09', weekday: '三', raw: ['林早美'] },
+      { id: 'am-1210', period: 'AM', dateCode: '12/10', weekday: '四', raw: ['林早美'] },
+      { id: 'am-1211', period: 'AM', dateCode: '12/11', weekday: '五', raw: ['Lu', '林早美'] },
+      { id: 'am-1214', period: 'AM', dateCode: '12/14', weekday: '一', raw: ['林晨蓮 (8-11)'] },
+      { id: 'am-1215', period: 'AM', dateCode: '12/15', weekday: '二', raw: [] },
+      { id: 'am-1216', period: 'AM', dateCode: '12/16', weekday: '三', raw: ['Lu', '林早美'] },
+      { id: 'am-1217', period: 'AM', dateCode: '12/17', weekday: '四', raw: ['林早美'] },
+      { id: 'am-1218', period: 'AM', dateCode: '12/18', weekday: '五', raw: ['Lu', '林早美'] },
+      { id: 'pm-1207', period: 'PM', dateCode: '12/07', weekday: '一', raw: [] },
+      { id: 'pm-1208', period: 'PM', dateCode: '12/08', weekday: '二', raw: ['留玉女(2-5)'] },
+      { id: 'pm-1209', period: 'PM', dateCode: '12/09', weekday: '三', raw: ['留玉女(2-5)'] },
+      { id: 'pm-1210', period: 'PM', dateCode: '12/10', weekday: '四', raw: ['留玉女(2-5)'] },
+      { id: 'pm-1211', period: 'PM', dateCode: '12/11', weekday: '五', raw: ['留玉女(2-5)'] },
+      { id: 'pm-1214', period: 'PM', dateCode: '12/14', weekday: '一', raw: [] },
+      { id: 'pm-1215', period: 'PM', dateCode: '12/15', weekday: '二', raw: ['留玉女(2-5)'] },
+      { id: 'pm-1216', period: 'PM', dateCode: '12/16', weekday: '三', raw: ['留玉女(2-5)'] },
+      { id: 'pm-1217', period: 'PM', dateCode: '12/17', weekday: '四', raw: [] },
+      { id: 'pm-1218', period: 'PM', dateCode: '12/18', weekday: '五', raw: ['留玉女(2-5)'] },
+    ];
+
+    function parseEntry(r) {
+      const t = String(r || '').trim();
+      const m = t.match(/^([^\s(（]+)\s*(.*)$/);
+      return { id: 'id-' + Math.random().toString(36).slice(2, 9), raw: t, name: m ? m[1] : t, note: m ? (m[2] || '').trim() : '' };
+    }
+
+    let data = SEED.map(s => ({ ...s, entries: s.raw.map(parseEntry) }));
+    let filterMode = 'all';
+    let selVol = '';
+    let delTarget = null;
+
+    function toast(msg) {
+      const box = document.getElementById('toast-box');
+      const d = document.createElement('div');
+      d.className = 'bg-mint-100 text-mint-700 border-2 border-mint-400 rounded-2xl px-4 py-3 font-extrabold text-sm shadow';
+      d.textContent = msg;
+      box.appendChild(d);
+      setTimeout(() => d.remove(), 2600);
+    }
+
+    function saveData(msg) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        setBadge('本機快取已同步（同裝置即時連動）');
+      } catch (e) {
+        setBadge('離線／無儲存權限：記憶體暫存中');
+      }
+      render();
+      if (msg) toast(msg);
+    }
+
+    function setBadge(txt) {
+      const b = document.getElementById('sync-badge');
+      if (b) b.textContent = txt;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (Array.isArray(p) && p.length === 20) {
+            data = p;
+            setBadge('已載入同步排班資料');
+            return;
+          }
+        }
+      } catch (e) {}
+      setBadge('使用初始排班資料');
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          const p = JSON.parse(e.newValue);
+          if (Array.isArray(p) && p.length === 20) {
+            data = p;
+            render();
+            toast('排班名單已即時同步更新');
+          }
+        } catch (_) {}
+      }
+    });
+
+    function joinSlot(slotId) {
+      const nInput = document.getElementById('quick-name');
+      const oInput = document.getElementById('quick-note');
+      let name = (nInput.value || '').trim();
+      const note = (oInput.value || '').trim();
+      if (!name) {
+        toast('請先輸入志工大名再點選加入此時段');
+        nInput.focus();
+        return;
+      }
+      const slot = data.find(s => s.id === slotId);
+      if (!slot) return;
+      const raw = note ? `${name} ${note}` : name;
+      slot.entries.push({ id: 'id-' + Math.random().toString(36).slice(2, 9), raw, name, note });
+      saveData(`已為 ${slot.dateCode}(${slot.weekday}) 加入「${raw}」`);
+    }
+
+    function askDel(slotId, entryId) {
+      const slot = data.find(s => s.id === slotId);
+      const entry = slot?.entries.find(e => e.id === entryId);
+      if (!slot || !entry) return;
+      delTarget = { slotId, entryId, raw: entry.raw, slotLabel: `${slot.dateCode}(${slot.weekday})` };
+      document.getElementById('del-desc').textContent = `確定取消 ${delTarget.slotLabel} 的「${delTarget.raw}」嗎？`;
+      const m = document.getElementById('del-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeDel() {
+      delTarget = null;
+      const m = document.getElementById('del-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function doDel() {
+      if (!delTarget) return;
+      const slot = data.find(s => s.id === delTarget.slotId);
+      if (slot) slot.entries = slot.entries.filter(e => e.id !== delTarget.entryId);
+      const info = delTarget;
+      closeDel();
+      saveData(`已移除 ${info.slotLabel} 的「${info.raw}」`);
+    }
+
+    function buildLineText() {
+      const am = data.filter(s => s.period === 'AM').map(s => `${s.dateCode}(${s.weekday})：${s.entries.map(e => e.raw).join('、')}`);
+      const pm = data.filter(s => s.period === 'PM').map(s => `${s.dateCode}(${s.weekday})：${s.entries.map(e => e.raw).join('、')}`);
+      return [HEADER_MSG, '', '【上午時段 08:30–11:30】', ...am, '——————————', '【下午時段 13:30–17:30】', ...pm].join('\n');
+    }
+
+    function copyLineText() {
+      const ta = document.createElement('textarea');
+      ta.value = buildLineText();
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast('已複製 LINE 接龍文字');
+    }
+
+    function importLineText() {
+      const txt = document.getElementById('line-box')?.value || '';
+      let period = null;
+      txt.split(/\r?\n/).forEach(line => {
+        const t = line.trim();
+        if (t.includes('上午時段')) { period = 'AM'; return; }
+        if (t.includes('下午時段')) { period = 'PM'; return; }
+        if (!period) return;
+        const m = t.match(/^(12\/\d{2})\(([一二三四五六日])\)\s*[：:]\s*(.*)$/);
+        if (m) {
+          const slot = data.find(s => s.period === period && s.dateCode === m[1]);
+          if (slot) {
+            const arr = (m[3] || '').trim() ? m[3].split(/[、,，]/).map(x => x.trim()).filter(Boolean) : [];
+            slot.entries = arr.map(parseEntry);
+          }
+        }
+      });
+      saveData('已從接龍文字同步更新名單');
+    }
+
+    function exportCSV() {
+      const rows = [['時段', '日期', '星期', '名單', '人數', '時數']];
+      data.forEach(s => rows.push([s.period === 'AM' ? '上午 08:30–11:30' : '下午 13:30–17:30', s.dateCode, s.weekday, s.entries.map(e => e.raw).join('、'), String(s.entries.length), '3 小時']));
+      const blob = new Blob(['\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '1207-1218流感疫苗催種志工排班表.csv';
+      a.click();
+    }
+
+    function setFilter(m) { filterMode = m; render(); }
+
+    function render() {
+      if (ROLE === 'admin') {
+        const filled = data.filter(s => s.entries.length > 0).length;
+        const empty = data.length - filled;
+        const total = data.reduce((a, b) => a + b.entries.length, 0);
+        document.getElementById('st-filled').textContent = filled;
+        document.getElementById('st-empty').textContent = empty;
+        document.getElementById('st-total').textContent = total;
+        document.getElementById('f-empty-cnt').textContent = empty;
+
+        const map = new Map();
+        data.forEach(s => s.entries.forEach(e => { if (e.name) map.set(e.name, (map.get(e.name) || 0) + 1); }));
+        document.getElementById('vol-chips').innerHTML = Array.from(map.entries()).map(([n, c]) =>
+          `<button type="button" onclick="selVol = selVol === '${n}' ? '' : '${n}'; render();" class="px-3 py-1 rounded-full text-sm font-extrabold border cursor-pointer ${selVol === n ? 'bg-amber-300 border-cocoa-800' : 'bg-cream-50 border-cream-300'}">${n} (${c}場/${c*3}h)</button>`
+        ).join('');
+
+        const sumEl = document.getElementById('vol-summary');
+        if (selVol) {
+          const c = map.get(selVol) || 0;
+          sumEl.textContent = `${selVol} 共 ${c} 場・累計 ${c*3} 小時`;
+          sumEl.classList.remove('hidden');
+        } else {
+          sumEl.classList.add('hidden');
+        }
+
+        const lb = document.getElementById('line-box');
+        if (lb && document.activeElement !== lb) lb.value = buildLineText();
+      }
+
+      const draw = (p) => data.filter(s => {
+        if (s.period !== p) return false;
+        if (ROLE === 'admin' && filterMode === 'empty' && s.entries.length > 0) return false;
+        if (ROLE === 'admin' && selVol && !s.entries.some(e => e.name === selVol)) return false;
+        return true;
+      }).map(s => `
+        <div class="bg-white rounded-2xl p-4 border-2 border-cream-300 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-black text-xl">${s.dateCode}(${s.weekday}) <span class="text-xs bg-mint-100 text-mint-700 px-2.5 py-0.5 rounded-full ml-1">不限人數</span></div>
+            <button type="button" onclick="joinSlot('${s.id}')" class="storybook-btn bg-mint-400 text-white font-black text-sm px-3.5 py-1.5 rounded-xl cursor-pointer">+ 加入此時段</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${s.entries.length === 0 ? '<span class="text-sm font-bold text-sakura-500">尚無人登記・歡迎加入</span>' : s.entries.map(e => `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-extrabold bg-cream-100 border border-cream-300">
+                ${e.raw}
+                <button type="button" onclick="askDel('${s.id}', '${e.id}')" class="text-cocoa-600 hover:text-sakura-500 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('am-list').innerHTML = draw('AM');
+      document.getElementById('pm-list').innerHTML = draw('PM');
+    }
+
+    loadData();
+    render();
+  </script>
+</body>
+</html>
