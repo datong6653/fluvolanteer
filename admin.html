@@ -44,15 +44,14 @@
   <div id="toast-box" class="fixed top-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none no-print"></div>
 
   <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
-    
     <div class="bg-cream-100 border-2 border-cream-300 rounded-2xl px-5 py-3 mb-6 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <span class="bg-amber-100 text-amber-800 font-black px-3.5 py-1 rounded-full text-sm border border-amber-300">
           <i class="fa-solid fa-user-shield mr-1"></i>承辦人管理模式
         </span>
-        <span class="text-sm font-bold text-cocoa-700">雲端即時連動（未設定 Firebase 或離線時自動降級本機快取）</span>
+        <span class="text-sm font-bold text-cocoa-700">Firebase 雲端即時連動（離線時自動降級本機快取）</span>
       </div>
-      <span id="sync-badge" class="text-xs sm:text-sm font-extrabold text-mint-700 bg-mint-50 border border-mint-200 px-3 py-1 rounded-full">連線初始化中...</span>
+      <span id="sync-badge" class="text-xs sm:text-sm font-extrabold text-mint-700 bg-mint-50 border border-mint-200 px-3 py-1 rounded-full">雲端連線中...</span>
     </div>
 
     <header class="bg-white rounded-3xl p-6 sm:p-8 storybook-card mb-8">
@@ -70,7 +69,7 @@
             活動期間平日（週一至週五，六日除外）全面開放報名，目前每天皆無限制參加人數，歡迎夥伴隨時加入支援！
           </p>
         </div>
-        
+
         <div class="flex flex-col gap-2.5 shrink-0 no-print">
           <button type="button" onclick="copyLineText()" class="storybook-btn bg-[#06C755] text-white font-black text-lg px-6 py-3 rounded-2xl cursor-pointer">
             <i class="fa-brands fa-line mr-2"></i>複製 LINE 接龍文字
@@ -83,7 +82,6 @@
       </div>
     </header>
 
-    
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       <div class="bg-cream-100 rounded-3xl p-4 border-2 border-cream-300"><div class="text-sm font-bold text-cocoa-600">開放平日總場次</div><div class="text-3xl font-black">20 <span class="text-sm">場（六日休）</span></div></div>
       <div class="bg-mint-50 rounded-3xl p-4 border-2 border-mint-200"><div class="text-sm font-bold text-mint-700">已有人力時段</div><div class="text-3xl font-black"><span id="st-filled">0</span> <span class="text-sm">場</span></div></div>
@@ -105,7 +103,6 @@
       <div id="recent-chips" class="mt-3 flex flex-wrap gap-2 items-center text-sm font-bold text-cocoa-600"></div>
     </section>
 
-    
     <section class="bg-white rounded-3xl p-5 border-2 border-cream-300 mb-8 no-print space-y-3">
       <div class="flex flex-wrap items-center gap-2.5">
         <button type="button" id="f-all" onclick="setFilter('all')" class="px-4 py-2 rounded-2xl font-extrabold bg-cocoa-800 text-white cursor-pointer">全部開放時段 (20)</button>
@@ -130,7 +127,6 @@
       週末休診提醒：12/12（週六）、12/13（週日）無催種活動（六日除外），活動期間週一至週五皆開放報名。
     </div>
 
-    
     <section class="mt-10 bg-white rounded-3xl p-6 storybook-card no-print space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="text-xl font-black">LINE 群組接龍同步區（100% 還原原始格式）</h3>
@@ -143,7 +139,6 @@
     </section>
   </div>
 
-  <!-- 取消確認視窗 -->
   <div id="del-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 no-print">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 storybook-card space-y-4">
       <h3 class="text-xl font-black text-cocoa-800">確認取消此筆登記？</h3>
@@ -155,9 +150,21 @@
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     const ROLE = 'admin';
     const STORAGE_KEY = 'flu_vaccine_volunteer_schedule_v1_shared';
+    const DB_PATH = 'fluSchedule';
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6tp9r5ASzu6DX8sqvr7LWokWDG1q-erA",
+      authDomain: "fluvolanteer.firebaseapp.com",
+      databaseURL: "https://fluvolanteer-default-rtdb.firebaseio.com",
+      projectId: "fluvolanteer",
+      storageBucket: "fluvolanteer.firebasestorage.app",
+      messagingSenderId: "246966268277",
+      appId: "1:246966268277:web:e8f492fbbd7f1e3209e33c"
+    };
     const HEADER_MSG = `12/7–12/18 流感疫苗催種志
 工招募（每次 3 小時）請直接
 複製本則訊息，在可支援的時段
@@ -192,10 +199,21 @@
       return { id: 'id-' + Math.random().toString(36).slice(2, 9), raw: t, name: m ? m[1] : t, note: m ? (m[2] || '').trim() : '' };
     }
 
-    let data = SEED.map(s => ({ ...s, entries: s.raw.map(parseEntry) }));
+    function normalizeSlots(list) {
+      return list.map(s => ({
+        ...s,
+        entries: Array.isArray(s.entries) ? s.entries : (Array.isArray(s.raw) ? s.raw.map(parseEntry) : [])
+      }));
+    }
+
+    let data = normalizeSlots(SEED);
     let filterMode = 'all';
     let selVol = '';
     let delTarget = null;
+    let dbRef = null;
+
+    firebase.initializeApp(firebaseConfig);
+    dbRef = firebase.database().ref(DB_PATH);
 
     function toast(msg) {
       const box = document.getElementById('toast-box');
@@ -206,54 +224,61 @@
       setTimeout(() => d.remove(), 2600);
     }
 
-    function saveData(msg) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        setBadge('本機快取已同步（同裝置即時連動）');
-      } catch (e) {
-        setBadge('離線／無儲存權限：記憶體暫存中');
-      }
-      render();
-      if (msg) toast(msg);
-    }
-
     function setBadge(txt) {
       const b = document.getElementById('sync-badge');
       if (b) b.textContent = txt;
     }
 
-    function loadData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          if (Array.isArray(p) && p.length === 20) {
-            data = p;
-            setBadge('已載入同步排班資料');
-            return;
-          }
-        }
-      } catch (e) {}
-      setBadge('使用初始排班資料');
+    function saveData(msg) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+      if (dbRef) {
+        dbRef.set(data)
+          .then(() => {
+            setBadge('雲端即時同步中');
+            if (msg) toast(msg);
+          })
+          .catch(() => {
+            setBadge('雲端寫入失敗，已存本機');
+            if (msg) toast(msg);
+          });
+      } else {
+        render();
+        if (msg) toast(msg);
+      }
     }
 
-    window.addEventListener('storage', (e) => {
-      if (e.key === STORAGE_KEY && e.newValue) {
+    function initCloudSync() {
+      dbRef.on('value', (snap) => {
+        const val = snap.val();
+        if (Array.isArray(val) && val.length === 20) {
+          data = normalizeSlots(val);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+          setBadge('雲端即時同步中');
+          render();
+        } else {
+          const initial = normalizeSlots(SEED);
+          data = initial;
+          dbRef.set(initial);
+          setBadge('已初始化雲端排班表');
+          render();
+        }
+      }, () => {
         try {
-          const p = JSON.parse(e.newValue);
-          if (Array.isArray(p) && p.length === 20) {
-            data = p;
-            render();
-            toast('排班名單已即時同步更新');
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p) && p.length === 20) data = normalizeSlots(p);
           }
         } catch (_) {}
-      }
-    });
+        setBadge('離線模式（本機快取）');
+        render();
+      });
+    }
 
     function joinSlot(slotId) {
       const nInput = document.getElementById('quick-name');
       const oInput = document.getElementById('quick-note');
-      let name = (nInput.value || '').trim();
+      const name = (nInput.value || '').trim();
       const note = (oInput.value || '').trim();
       if (!name) {
         toast('請先輸入志工大名再點選加入此時段');
@@ -262,6 +287,7 @@
       }
       const slot = data.find(s => s.id === slotId);
       if (!slot) return;
+      if (!Array.isArray(slot.entries)) slot.entries = [];
       const raw = note ? `${name} ${note}` : name;
       slot.entries.push({ id: 'id-' + Math.random().toString(36).slice(2, 9), raw, name, note });
       saveData(`已為 ${slot.dateCode}(${slot.weekday}) 加入「${raw}」`);
@@ -269,7 +295,8 @@
 
     function askDel(slotId, entryId) {
       const slot = data.find(s => s.id === slotId);
-      const entry = slot?.entries.find(e => e.id === entryId);
+      const entries = Array.isArray(slot?.entries) ? slot.entries : [];
+      const entry = entries.find(e => e.id === entryId);
       if (!slot || !entry) return;
       delTarget = { slotId, entryId, raw: entry.raw, slotLabel: `${slot.dateCode}(${slot.weekday})` };
       document.getElementById('del-desc').textContent = `確定取消 ${delTarget.slotLabel} 的「${delTarget.raw}」嗎？`;
@@ -286,15 +313,17 @@
     function doDel() {
       if (!delTarget) return;
       const slot = data.find(s => s.id === delTarget.slotId);
-      if (slot) slot.entries = slot.entries.filter(e => e.id !== delTarget.entryId);
+      if (slot && Array.isArray(slot.entries)) {
+        slot.entries = slot.entries.filter(e => e.id !== delTarget.entryId);
+      }
       const info = delTarget;
       closeDel();
       saveData(`已移除 ${info.slotLabel} 的「${info.raw}」`);
     }
 
     function buildLineText() {
-      const am = data.filter(s => s.period === 'AM').map(s => `${s.dateCode}(${s.weekday})：${s.entries.map(e => e.raw).join('、')}`);
-      const pm = data.filter(s => s.period === 'PM').map(s => `${s.dateCode}(${s.weekday})：${s.entries.map(e => e.raw).join('、')}`);
+      const am = data.filter(s => s.period === 'AM').map(s => `${s.dateCode}(${s.weekday})：${(s.entries || []).map(e => e.raw).join('、')}`);
+      const pm = data.filter(s => s.period === 'PM').map(s => `${s.dateCode}(${s.weekday})：${(s.entries || []).map(e => e.raw).join('、')}`);
       return [HEADER_MSG, '', '【上午時段 08:30–11:30】', ...am, '——————————', '【下午時段 13:30–17:30】', ...pm].join('\n');
     }
 
@@ -330,7 +359,10 @@
 
     function exportCSV() {
       const rows = [['時段', '日期', '星期', '名單', '人數', '時數']];
-      data.forEach(s => rows.push([s.period === 'AM' ? '上午 08:30–11:30' : '下午 13:30–17:30', s.dateCode, s.weekday, s.entries.map(e => e.raw).join('、'), String(s.entries.length), '3 小時']));
+      data.forEach(s => {
+        const entries = Array.isArray(s.entries) ? s.entries : [];
+        rows.push([s.period === 'AM' ? '上午 08:30–11:30' : '下午 13:30–17:30', s.dateCode, s.weekday, entries.map(e => e.raw).join('、'), String(entries.length), '3 小時']);
+      });
       const blob = new Blob(['\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -341,62 +373,64 @@
     function setFilter(m) { filterMode = m; render(); }
 
     function render() {
-      if (ROLE === 'admin') {
-        const filled = data.filter(s => s.entries.length > 0).length;
-        const empty = data.length - filled;
-        const total = data.reduce((a, b) => a + b.entries.length, 0);
-        document.getElementById('st-filled').textContent = filled;
-        document.getElementById('st-empty').textContent = empty;
-        document.getElementById('st-total').textContent = total;
-        document.getElementById('f-empty-cnt').textContent = empty;
+      const filled = data.filter(s => (s.entries || []).length > 0).length;
+      const empty = data.length - filled;
+      const total = data.reduce((a, b) => a + (b.entries || []).length, 0);
+      document.getElementById('st-filled').textContent = filled;
+      document.getElementById('st-empty').textContent = empty;
+      document.getElementById('st-total').textContent = total;
+      document.getElementById('f-empty-cnt').textContent = empty;
 
-        const map = new Map();
-        data.forEach(s => s.entries.forEach(e => { if (e.name) map.set(e.name, (map.get(e.name) || 0) + 1); }));
-        document.getElementById('vol-chips').innerHTML = Array.from(map.entries()).map(([n, c]) =>
-          `<button type="button" onclick="selVol = selVol === '${n}' ? '' : '${n}'; render();" class="px-3 py-1 rounded-full text-sm font-extrabold border cursor-pointer ${selVol === n ? 'bg-amber-300 border-cocoa-800' : 'bg-cream-50 border-cream-300'}">${n} (${c}場/${c*3}h)</button>`
-        ).join('');
+      const map = new Map();
+      data.forEach(s => (s.entries || []).forEach(e => { if (e.name) map.set(e.name, (map.get(e.name) || 0) + 1); }));
+      document.getElementById('vol-chips').innerHTML = Array.from(map.entries()).map(([n, c]) =>
+        `<button type="button" onclick="selVol = selVol === '${n}' ? '' : '${n}'; render();" class="px-3 py-1 rounded-full text-sm font-extrabold border cursor-pointer ${selVol === n ? 'bg-amber-300 border-cocoa-800' : 'bg-cream-50 border-cream-300'}">${n} (${c}場/${c*3}h)</button>`
+      ).join('');
 
-        const sumEl = document.getElementById('vol-summary');
-        if (selVol) {
-          const c = map.get(selVol) || 0;
-          sumEl.textContent = `${selVol} 共 ${c} 場・累計 ${c*3} 小時`;
-          sumEl.classList.remove('hidden');
-        } else {
-          sumEl.classList.add('hidden');
-        }
-
-        const lb = document.getElementById('line-box');
-        if (lb && document.activeElement !== lb) lb.value = buildLineText();
+      const sumEl = document.getElementById('vol-summary');
+      if (selVol) {
+        const c = map.get(selVol) || 0;
+        sumEl.textContent = `${selVol} 共 ${c} 場・累計 ${c*3} 小時`;
+        sumEl.classList.remove('hidden');
+      } else {
+        sumEl.classList.add('hidden');
       }
 
+      const lb = document.getElementById('line-box');
+      if (lb && document.activeElement !== lb) lb.value = buildLineText();
+
       const draw = (p) => data.filter(s => {
+        const entries = Array.isArray(s.entries) ? s.entries : [];
         if (s.period !== p) return false;
-        if (ROLE === 'admin' && filterMode === 'empty' && s.entries.length > 0) return false;
-        if (ROLE === 'admin' && selVol && !s.entries.some(e => e.name === selVol)) return false;
+        if (filterMode === 'empty' && entries.length > 0) return false;
+        if (selVol && !entries.some(e => e.name === selVol)) return false;
         return true;
-      }).map(s => `
-        <div class="bg-white rounded-2xl p-4 border-2 border-cream-300 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div class="font-black text-xl">${s.dateCode}(${s.weekday}) <span class="text-xs bg-mint-100 text-mint-700 px-2.5 py-0.5 rounded-full ml-1">不限人數</span></div>
-            <button type="button" onclick="joinSlot('${s.id}')" class="storybook-btn bg-mint-400 text-white font-black text-sm px-3.5 py-1.5 rounded-xl cursor-pointer">+ 加入此時段</button>
+      }).map(s => {
+        const entries = Array.isArray(s.entries) ? s.entries : [];
+        return `
+          <div class="bg-white rounded-2xl p-4 border-2 border-cream-300 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-black text-xl">${s.dateCode}(${s.weekday}) <span class="text-xs bg-mint-100 text-mint-700 px-2.5 py-0.5 rounded-full ml-1">不限人數</span></div>
+              <button type="button" onclick="joinSlot('${s.id}')" class="storybook-btn bg-mint-400 text-white font-black text-sm px-3.5 py-1.5 rounded-xl cursor-pointer">+ 加入此時段</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${entries.length === 0 ? '<span class="text-sm font-bold text-sakura-500">尚無人登記・歡迎加入</span>' : entries.map(e => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-extrabold bg-cream-100 border border-cream-300">
+                  ${e.raw}
+                  <button type="button" onclick="askDel('${s.id}', '${e.id}')" class="text-cocoa-600 hover:text-sakura-500 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </span>
+              `).join('')}
+            </div>
           </div>
-          <div class="flex flex-wrap gap-2">
-            ${s.entries.length === 0 ? '<span class="text-sm font-bold text-sakura-500">尚無人登記・歡迎加入</span>' : s.entries.map(e => `
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-extrabold bg-cream-100 border border-cream-300">
-                ${e.raw}
-                <button type="button" onclick="askDel('${s.id}', '${e.id}')" class="text-cocoa-600 hover:text-sakura-500 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-              </span>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       document.getElementById('am-list').innerHTML = draw('AM');
       document.getElementById('pm-list').innerHTML = draw('PM');
     }
 
-    loadData();
     render();
+    initCloudSync();
   </script>
 </body>
 </html>
